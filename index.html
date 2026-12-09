@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Calendario dell'Avvento • Per Ludovica ✨</title>
+
+  <!-- Google Fonts: Cormorant Garamond, Plus Jakarta Sans & Caveat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- JSZip per importare le foto dal file .ZIP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <!-- Firebase SDK Compat v10 (per sincronizzazione Cloud in tempo reale) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            twilight: {
+              950: '#160d18',
+              900: '#241428',
+              800: '#361e3c'
+            },
+            ivory: {
+              50: '#fdfaf5',
+              100: '#f8f2e9',
+              200: '#efe4d4',
+              300: '#e2d1b9'
+            },
+            champagne: {
+              200: '#f5dfc0',
+              300: '#e7c28e',
+              400: '#d1a059',
+              500: '#b38038'
+            },
+            rosegold: {
+              400: '#df8c96',
+              500: '#c7616f',
+              600: '#9e3e4d'
+            }
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            hand: ['"Caveat"', 'cursive']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #3a1f3f 0%, #201124 48%, #130b15 100%);
+      color: #fdfaf5;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .ivory-paper {
+      background-color: #fdfaf5;
+      background-image:
+        radial-gradient(rgba(209, 160, 89, 0.08) 1px, transparent 0),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 242, 233, 0.97) 100%);
+      background-size: 18px 18px, 100% 100%;
+    }
+
+    .glass-velvet {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 100%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    @keyframes pulseGold {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(231, 194, 142, 0.45), 0 10px 24px -6px rgba(158, 62, 77, 0.55);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(231, 194, 142, 0), 0 14px 30px -4px rgba(231, 194, 142, 0.4);
+      }
+    }
+
+    .unlocked-glow {
+      animation: pulseGold 2.8s infinite ease-in-out;
+    }
+
+    .tile-press {
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .tile-press:active {
+      transform: scale(0.93);
+    }
+
+    /* Animazione busta e sigillo in ceralacca */
+    .envelope-flap {
+      transform-origin: top center;
+      transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+      backface-visibility: hidden;
+    }
+
+    .flap-open {
+      transform: rotateX(180deg);
+    }
+
+    .wax-seal {
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+    }
+
+    .wax-seal:active {
+      transform: scale(0.9);
+    }
+
+    .seal-break {
+      transform: scale(1.3) rotate(12deg);
+      opacity: 0;
+    }
+
+    .letter-reveal-enter {
+      animation: letterSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes letterSlideUp {
+      0% {
+        opacity: 0;
+        transform: translateY(30px) scale(0.95);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .polaroid-frame {
+      background: #fffdf9;
+      padding: 10px 10px 26px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(209, 160, 89, 0.4);
+      box-shadow: 0 12px 26px -8px rgba(22, 13, 24, 0.4);
+      transform: rotate(-1.5deg);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-rosegold-500 selection:text-white">
+
+  <!-- Canvas Neve e Polvere d'Oro -->
+  <canvas id="ambientCanvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+
+  <!-- Toast Notifica -->
+  <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 -translate-y-3 transition-all duration-300 w-[92%] max-w-sm">
+    <div class="bg-ivory-50/95 text-twilight-950 px-4 py-3 rounded-2xl shadow-2xl border border-champagne-400/60 flex items-center gap-2.5 text-xs font-semibold">
+      <span id="toastIcon" class="text-base">✨</span>
+      <span id="toastMsg" class="leading-snug">Messaggio</span>
+    </div>
+  </div>
+
+  <!-- Contenitore Principale Mobile-First -->
+  <main class="relative z-10 max-w-md mx-auto px-4 pt-6 pb-16">
+
+    <!-- Banner Modalità Test (visibile solo se simulazione attiva) -->
+    <div id="simBanner" class="hidden mb-4 px-3.5 py-2.5 rounded-2xl bg-champagne-400/20 border border-champagne-300/60 flex items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 text-champagne-200">
+        <span>🕰️</span>
+        <span>Test: <strong id="simBannerText" class="text-white"></strong></span>
+      </div>
+      <button type="button" onclick="clearSimulatedDate()" class="px-2.5 py-1 rounded-full bg-champagne-300 text-twilight-950 font-bold text-[11px]">
+        Ora Reale
+      </button>
+    </div>
+
+    <!-- Header Romantico -->
+    <header class="text-center mb-6">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full glass-velvet border border-champagne-300/35 text-champagne-200 text-xs font-semibold tracking-wide mb-3">
+        <span>✨</span>
+        <span id="herNameBadge">Per Ludovica</span>
+        <span>✨</span>
+      </div>
+
+      <!-- Triplo tap segreto sul titolo protetto da PIN 0427 -->
+      <h1 id="secretTitle" onclick="handleSecretTitleTap()" class="font-serif text-4xl sm:text-5xl font-bold tracking-tight text-ivory-50 drop-shadow-sm cursor-pointer select-none">
+        25 Mattine con Te
+      </h1>
+
+      <p id="subtitleDisplay" class="mt-2 text-xs sm:text-sm text-ivory-200/80 max-w-xs mx-auto leading-relaxed">
+        Ogni mattina alle 06:30 una piccola lettera tutta per te, aspettando Natale.
+      </p>
+
+      <!-- Pillola Stato & Countdown Live -->
+      <div class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-twilight-950/75 border border-champagne-400/35 shadow-inner text-xs">
+        <span class="w-2 h-2 rounded-full bg-champagne-300 animate-ping"></span>
+        <span id="liveStatusText" class="text-ivory-100 font-medium">Caricamento orario...</span>
+      </div>
+    </header>
+
+    <!-- Griglia 25 Giorni -->
+    <section aria-label="Calendario dell'Avvento" class="mb-7">
+      <div id="calendarGrid" class="grid grid-cols-3 gap-2.5 sm:gap-3"></div>
+    </section>
+
+    <!-- Widget "Sotto lo stesso cielo" -->
+    <section class="glass-velvet rounded-3xl p-5 border border-champagne-300/25 text-center shadow-xl">
+      <p class="font-hand text-2xl text-champagne-200 mb-1">Anche se siamo in due case diverse...</p>
+      <p class="text-xs text-ivory-200/75 leading-relaxed mb-4">
+        Guardiamo lo stesso cielo ogni mattina. Se ti manco o hai appena letto la tua lettera, mandami un pensiero veloce!
+      </p>
+      <button type="button" onclick="sendThoughtToHim()" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-rosegold-600 via-rosegold-500 to-champagne-500 text-white font-bold text-xs sm:text-sm shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-2">
+        <span>💌</span>
+        <span>Ti sto pensando adesso ❤️</span>
+      </button>
+    </section>
+
+    <!-- Footer Discreto con Lucchetto protetto da PIN 0427 -->
+    <footer class="mt-8 text-center text-[11px] text-ivory-300/40 flex items-center justify-center gap-2">
+      <span>Fatto con tutto il mio cuore ❤️</span>
+      <button id="secretLockBtn" type="button" onclick="openPinPrompt(event)" aria-label="Accesso riservato" class="opacity-65 hover:opacity-100 p-2 rounded-full cursor-pointer">
+        🔒
+      </button>
+    </footer>
+  </main>
+
+  <!-- ==================== MODALE APERTURA BUSTA + LETTERA ==================== -->
+  <div id="letterModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-twilight-950/85 backdrop-blur-md p-4">
+    <div class="w-full max-w-md relative">
+
+      <!-- FASE A: BUSTA CON SIGILLO IN CERALACCA -->
+      <div id="envelopeStage" class="relative mx-auto max-w-sm">
+        <button type="button" onclick="closeLetterModal()" aria-label="Chiudi" class="absolute -top-11 right-0 w-9 h-9 rounded-full glass-velvet border border-champagne-300/40 text-ivory-100 flex items-center justify-center text-sm font-bold">
+          ✕
+        </button>
+
+        <div class="ivory-paper rounded-3xl p-6 pt-28 pb-10 text-center shadow-2xl border-2 border-champagne-400/70 relative overflow-hidden">
+          <div id="envelopeFlap" class="envelope-flap absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-ivory-300 to-ivory-200 border-b border-champagne-400/50 shadow-md z-10" style="clip-path: polygon(0 0, 100% 0, 50% 96%);"></div>
+
+          <p id="envDayLabel" class="text-xs font-bold uppercase tracking-widest text-rosegold-600 mb-1">
+            10 Dicembre • 06:30
+          </p>
+          <p class="font-serif text-2xl font-bold text-twilight-950 mb-6">
+            Una lettera per te
+          </p>
+
+          <button type="button" id="waxSealBtn" onclick="breakWaxSeal()" class="wax-seal relative z-20 mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-rosegold-500 via-rosegold-600 to-twilight-900 border-4 border-rosegold-400/70 shadow-xl flex flex-col items-center justify-center text-champagne-200 cursor-pointer">
+            <span id="sealInitials" class="font-serif text-xl font-bold tracking-wider">L + A</span>
+            <span class="text-[9px] uppercase tracking-widest text-ivory-100/85 mt-0.5">Tocca</span>
+          </button>
+
+          <p class="mt-6 text-xs text-twilight-800/75 font-medium">
+            Tocca il sigillo per aprire la tua sorpresa del mattino ✨
+          </p>
+        </div>
+      </div>
+
+      <!-- FASE B: FOGLIO DELLA LETTERA APERTA -->
+      <div id="letterSheetStage" class="hidden letter-reveal-enter ivory-paper rounded-3xl p-5 sm:p-6 text-twilight-950 shadow-2xl border-2 border-champagne-400/75 relative max-h-[88vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-3">
+          <button type="button" onclick="replayEnvelopeAnimation()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-ivory-200 text-twilight-800 text-[11px] font-semibold">
+            <span>✉️</span>
+            <span>Rivedi busta</span>
+          </button>
+          <button type="button" onclick="closeLetterModal()" aria-label="Chiudi lettera" class="w-8 h-8 rounded-full bg-ivory-200 text-twilight-900 flex items-center justify-center text-xs font-bold">
+            ✕
+          </button>
+        </div>
+
+        <div class="text-center border-b border-champagne-400/35 pb-3 mb-4">
+          <p id="letterDateHeading" class="text-xs font-bold uppercase tracking-widest text-rosegold-600">
+            10 Dicembre • Buongiorno tata mia
+          </p>
+          <h2 id="letterTitle" class="font-serif text-2xl sm:text-3xl font-bold text-twilight-950 mt-1 leading-tight">
+            Titolo
+          </h2>
+        </div>
+
+        <!-- Cornice Polaroid (Non cliccabile da lei!) -->
+        <div class="mb-4 px-2 select-none">
+          <div onclick="openPhotoLightbox()" class="polaroid-frame mx-auto max-w-[245px] cursor-pointer active:scale-98 transition-transform">
+            <div class="w-12 h-3 bg-champagne-300/65 mx-auto -mt-3.5 mb-2 rounded-sm"></div>
+
+            <div id="polaroidPhotoBox" class="hidden w-full aspect-[4/3] rounded overflow-hidden bg-twilight-900/10">
+              <img id="polaroidImg" src="" alt="Noi due" class="w-full h-full object-cover pointer-events-none" />
+            </div>
+
+            <div id="polaroidPlaceholderBox" class="w-full aspect-[4/3] rounded bg-gradient-to-br from-rosegold-400/20 via-ivory-100 to-champagne-300/35 border border-dashed border-rosegold-400/70 flex flex-col items-center justify-center p-3 text-center">
+              <span class="text-2xl mb-1">❤️</span>
+              <span class="text-[11px] font-serif font-bold text-twilight-900">
+                Un nostro ricordo speciale
+              </span>
+            </div>
+
+            <p id="polaroidCaptionText" class="font-hand text-xl text-twilight-900 text-center mt-2 leading-none">
+              Noi due ✨
+            </p>
+          </div>
+        </div>
+
+        <!-- Testo della Lettera -->
+        <div class="px-1">
+          <p id="letterBody" class="font-serif text-lg sm:text-[19px] text-twilight-900 leading-relaxed text-center font-medium">
+            Testo...
+          </p>
+
+          <div class="mt-4 pt-3 border-t border-champagne-400/30 text-center">
+            <p id="letterPs" class="font-hand text-xl sm:text-2xl text-rosegold-600 leading-snug">
+              P.S. Ti amo ✨
+            </p>
+            <p class="mt-1.5 text-[11px] font-semibold uppercase tracking-widest text-twilight-800/60">
+              Sempre tuo ❤️
+            </p>
+          </div>
+        </div>
+
+        <!-- Azioni Rapide -->
+        <div class="mt-5 flex gap-2.5">
+          <button type="button" id="keepHeartBtn" onclick="keepInHeart()" class="flex-1 py-3 px-3 rounded-2xl bg-ivory-200 border border-champagne-400/50 text-twilight-950 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+            <span id="keepHeartIcon">❤️</span>
+            <span id="keepHeartText">Nel cuore</span>
+          </button>
+          <button type="button" onclick="replyOnWhatsapp()" class="flex-1 py-3 px-3 rounded-2xl bg-gradient-to-r from-rosegold-600 to-rosegold-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-transform">
+            <span>💬</span>
+            <span>Rispondimi</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE BLOCCO ORE 06:30 ==================== -->
+  <div id="lockedModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-twilight-950/85 backdrop-blur-md p-4">
+    <div class="w-full max-w-xs ivory-paper rounded-3xl p-6 text-center text-twilight-950 border-2 border-champagne-400/70 shadow-2xl">
+      <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-rosegold-500/15 border border-rosegold-400/40 flex items-center justify-center text-2xl">
+        😴✨
+      </div>
+      <h3 class="font-serif text-2xl font-bold text-twilight-950">Non sbirciare, dormigliona!</h3>
+      <p id="lockedModalSubtitle" class="mt-1.5 text-xs text-twilight-800/85 leading-relaxed">
+        Questa lettera si aprirà la mattina alle 06:30.
+      </p>
+
+      <div class="mt-4 py-3 px-4 rounded-2xl bg-twilight-950 text-champagne-200 border border-champagne-400/40">
+        <p class="text-[10px] uppercase tracking-widest text-ivory-300/70 mb-0.5">Mancano esattamente</p>
+        <p id="lockedCountdownDisplay" class="font-mono text-lg font-bold tracking-wider">--h --m --s</p>
+      </div>
+
+      <button type="button" onclick="closeLockedModal()" class="mt-5 w-full py-3 rounded-2xl bg-rosegold-600 text-white font-bold text-xs shadow active:scale-95">
+        Va bene, aspetto le 06:30 ❤️
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== LIGHTBOX FOTO (SOLA LETTURA) ==================== -->
+  <div id="photoLightboxModal" onclick="closePhotoLightbox()" class="fixed inset-0 z-50 hidden items-center justify-center bg-twilight-950/95 backdrop-blur-md p-4">
+    <div onclick="event.stopPropagation()" class="relative max-w-md w-full text-center">
+      <button type="button" onclick="closePhotoLightbox()" aria-label="Chiudi foto" class="ml-auto mb-3 w-9 h-9 rounded-full glass-velvet border border-champagne-300/40 text-ivory-100 flex items-center justify-center text-sm font-bold">
+        ✕
+      </button>
+      <div class="bg-white p-2.5 pb-5 rounded-2xl shadow-2xl border border-champagne-400/60">
+        <img id="lightboxFullImg" src="" alt="Ricordo" class="w-full max-h-[70vh] object-contain rounded-xl bg-twilight-950/5" />
+        <p id="lightboxFullCaption" class="font-hand text-2xl text-twilight-950 mt-2.5 leading-none"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE PIN SEGRETO (0427) ==================== -->
+  <div id="pinModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-twilight-950/90 backdrop-blur-md p-4">
+    <div class="w-full max-w-xs ivory-paper rounded-3xl p-6 text-center text-twilight-950 border-2 border-champagne-400/70 shadow-2xl">
+      <div class="w-12 h-12 mx-auto mb-2.5 rounded-full bg-twilight-900 text-champagne-200 flex items-center justify-center text-xl">
+        🔐
+      </div>
+      <h3 class="font-serif text-2xl font-bold text-twilight-950">Area Riservata</h3>
+      <p class="mt-1 text-xs text-twilight-800/80">
+        Inserisci il PIN segreto a 4 cifre per modificare foto e testi.
+      </p>
+
+      <input
+        id="pinCodeInput"
+        type="password"
+        inputmode="numeric"
+        maxlength="4"
+        placeholder="••••"
+        onkeydown="if(event.key==='Enter') verifyCreatorPin()"
+        class="mt-4 w-36 mx-auto block px-4 py-3 rounded-2xl bg-white border-2 border-champagne-400 text-center font-mono text-2xl font-bold tracking-[0.4em] text-twilight-950 focus:outline-none focus:border-rosegold-600"
+      />
+      <p id="pinErrorText" class="hidden mt-2 text-[11px] font-bold text-rosegold-600">
+        PIN errato! Riprova.
+      </p>
+
+      <div class="mt-5 flex gap-2">
+        <button type="button" onclick="closePinModal()" class="flex-1 py-3 rounded-2xl bg-ivory-200 text-twilight-900 font-bold text-xs">
+          Annulla
+        </button>
+        <button type="button" onclick="verifyCreatorPin()" class="flex-1 py-3 rounded-2xl bg-twilight-950 text-champagne-200 font-bold text-xs shadow">
+          Entra ✨
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PANNELLO CREATOR SEGRETO ==================== -->
+  <div id="creatorModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-twilight-950/90 backdrop-blur-md p-0 sm:p-4">
+    <div class="w-full max-w-lg ivory-paper text-twilight-950 rounded-t-3xl sm:rounded-3xl border-2 border-champagne-400/70 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Header Creator -->
+      <div class="px-5 py-4 bg-ivory-200/90 border-b border-champagne-400/40 flex items-center justify-between">
+        <div>
+          <h3 class="font-serif text-xl font-bold text-twilight-950">Area Personalizzazione ✨</h3>
+          <p class="text-[11px] text-twilight-800/75">Protetta dal PIN 0427 • Carica le foto e salva</p>
+        </div>
+        <button type="button" onclick="closeCreatorModal()" class="w-8 h-8 rounded-full bg-white text-twilight-900 flex items-center justify-center text-xs font-bold shadow-xs">
+          ✕
+        </button>
+      </div>
+
+      <!-- Corpo Scrollabile -->
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+
+        <!-- 1. Importazione ZIP / Foto -->
+        <div class="bg-champagne-200/40 border-2 border-champagne-400 rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold text-twilight-950">📸 Importa Foto (.ZIP o Galleria)</p>
+            <span id="importedPhotosBadge" class="px-2 py-0.5 rounded-full bg-white text-rosegold-600 text-[10px] font-bold border border-rosegold-400">
+              0/25 foto pronte
+            </span>
+          </div>
+          <p class="text-[11px] text-twilight-800 leading-relaxed">
+            Seleziona il file <strong>drive-download-...zip</strong> (o le foto insieme): le ottimizza e le inserisce automaticamente nei 25 giorni!
+          </p>
+          <input id="zipOrPhotosInput" type="file" accept=".zip,application/zip,image/*" multiple onchange="handleZipOrPhotosUpload(event)" class="hidden" />
+          <div class="flex gap-2">
+            <button type="button" onclick="document.getElementById('zipOrPhotosInput').click()" class="flex-1 py-3 px-3 rounded-xl bg-twilight-900 text-champagne-200 font-bold text-xs flex items-center justify-center gap-2 shadow">
+              <span>📦</span>
+              <span id="zipUploadBtnLabel">Carica file .ZIP o Foto</span>
+            </button>
+            <button type="button" onclick="clearAllImportedPhotos()" class="px-3 py-3 rounded-xl bg-white border border-ivory-300 text-twilight-800 text-xs font-bold">
+              🗑️
+            </button>
+          </div>
+          <p id="zipProgressText" class="hidden text-[11px] font-semibold text-rosegold-600 text-center"></p>
+        </div>
+
+        <!-- 2. Esportazione per Lei -->
+        <div class="bg-white border border-ivory-300 rounded-2xl p-4 space-y-2.5">
+          <p class="text-xs font-bold text-twilight-950">🎁 Esporta File Blindato per Lei</p>
+          <p class="text-[11px] text-twilight-800 leading-relaxed">
+            Scarica il file <strong>.html</strong> già completo di foto e bloccato in sola lettura (senza pannello né PIN).
+          </p>
+          <button type="button" onclick="downloadStandaloneHtml()" class="w-full py-3 px-3 rounded-xl bg-rosegold-600 text-white font-bold text-xs shadow">
+            📥 Scarica File HTML Completo per Lei
+          </button>
+        </div>
+
+        <!-- 3. Test Orario 06:30 e Compleanno 15/12 -->
+        <div class="bg-white border border-ivory-300 rounded-2xl p-4 space-y-2.5">
+          <p class="text-xs font-bold text-twilight-950">🕰️ Simula Data e Ora (Test)</p>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" onclick="quickSimPreset('before')" class="py-2 px-2 rounded-xl bg-ivory-100 border border-ivory-300 text-[11px] font-semibold">
+              10/12 • 06:29
+            </button>
+            <button type="button" onclick="quickSimPreset('after')" class="py-2 px-2 rounded-xl bg-ivory-100 border border-ivory-300 text-[11px] font-semibold">
+              10/12 • 06:30
+            </button>
+            <button type="button" onclick="quickSimPreset('bday')" class="py-2 px-2 rounded-xl bg-champagne-200/70 border border-champagne-400 text-[11px] font-bold">
+              👑 15/12 (18 Anni)
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <input id="simDatetimeInput" type="datetime-local" class="flex-1 px-3 py-2 rounded-xl bg-ivory-100 border border-ivory-300 text-xs" />
+            <button type="button" onclick="applySimulatedDate()" class="px-3 py-2 rounded-xl bg-twilight-900 text-white text-xs font-bold">
+              Applica
+            </button>
+          </div>
+          <div class="flex justify-between pt-1">
+            <button type="button" onclick="clearSimulatedDate()" class="text-[11px] font-semibold text-rosegold-600 underline">
+              Torna all'ora reale
+            </button>
+            <button type="button" onclick="resetOpenedProgress()" class="text-[11px] font-semibold text-twilight-700 underline">
+              Richiudi tutte le buste
+            </button>
+          </div>
+        </div>
+
+        <!-- 4. Dati Coppia -->
+        <div class="bg-white border border-ivory-300 rounded-2xl p-4 space-y-2.5">
+          <p class="text-xs font-bold text-twilight-950">💑 Dettagli Coppia & Tuo Telefono</p>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2">
+              <label class="block text-[10px] font-bold mb-1">Nome di lei</label>
+              <input id="cfgHerName" type="text" class="w-full px-3 py-2 rounded-xl bg-ivory-100 border border-ivory-300 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold mb-1">Anno</label>
+              <input id="cfgYear" type="number" class="w-full px-3 py-2 rounded-xl bg-ivory-100 border border-ivory-300 text-xs text-center font-bold" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold mb-1">Iniziali Sigillo</label>
+              <input id="cfgInitials" type="text" maxlength="8" class="w-full px-3 py-2 rounded-xl bg-ivory-100 border border-ivory-300 text-xs text-center font-serif font-bold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold mb-1">Tuo WhatsApp</label>
+              <input id="cfgWhatsapp" type="tel" placeholder="3933273958776" class="w-full px-3 py-2 rounded-xl bg-ivory-100 border border-ivory-300 text-xs" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold mb-1">Sottotitolo</label>
+            <input id="cfgSubtitle" type="text" class="w-full px-3 py-2 rounded-xl bg-ivory-100 border border-ivory-300 text-xs" />
+          </div>
+        </div>
+
+        <!-- 5. Editor 25 Giorni -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold text-twilight-950">✍️ Modifica i 25 Giorni</p>
+            <button type="button" onclick="resetToDefaultConfig()" class="text-[11px] font-semibold text-rosegold-600 underline">
+              Ripristina originali
+            </button>
+          </div>
+          <div id="daysEditorList" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- Footer Salvataggio -->
+      <div class="p-4 bg-ivory-200/90 border-t border-champagne-400/40">
+        <button type="button" onclick="saveCreatorChanges()" class="w-full py-3.5 rounded-2xl bg-twilight-950 text-champagne-200 font-bold text-xs shadow-lg">
+          Salva Tutte le Modifiche ✨
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== CONFIGURAZIONE FIREBASE CLOUD ====================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyA-HCksAWQcUC1978YfBSmQVtDJ0ErudcQ",
+      authDomain: "calendario-ludovica.firebaseapp.com",
+      projectId: "calendario-ludovica",
+      storageBucket: "calendario-ludovica.firebasestorage.app",
+      messagingSenderId: "758371460543",
+      appId: "1:758371460543:web:f582bcec05faee035ced0a"
+    };
+    const FIREBASE_DOC_PATH = "calendars/ludovica_25_days";
+
+    // ==================== SICUREZZA & PIN CREATOR ====================
+    const CREATOR_PIN = "0427";
+    const IS_GIRLFRIEND_BUILD = false;
+    const IS_LOCKED_FOR_HER = IS_GIRLFRIEND_BUILD || window.location.hash.startsWith("#cfg=");
+
+    // ==================== DATI PREDEFINITI (25 FRASI ESATTE + MESIVERSARIO 13/12) ====================
+    const DEFAULT_DATA = {
+      herName: "Ludovica",
+      initials: "L + A",
+      year: 2026,
+      subtitle: "Ogni mattina alle 06:30 una piccola lettera tutta per te, aspettando Natale.",
+      whatsapp: "3933273958776",
+      days: [
+        {
+          day: 1,
+          photoName: "IMG_3929.jpg",
+          caption: "Il mio regalo più bello, Ludovica ❤️",
+          photoData: "",
+          title: "Il regalo più bello del mondo",
+          frase: "Inizia oggi il conto alla rovescia per il Natale, ma la verità è che io non ho bisogno di aspettare il 25 dicembre per aprire il mio regalo più bello: quel pacchetto l’ho già scartato il giorno in cui le nostre strade si sono incrociate. Questo calendario è un piccolo modo per ricordarti, ogni singola mattina, quanto sei fondamentale per me. Preparati a un mese pieno di sorprese, mia dolce tata, perché ti meriti tutto l'amore di questo mondo.",
+          ps: "P.S. Buon 1° Dicembre cucciola mia ✨❤️"
+        },
+        {
+          day: 2,
+          photoName: "IMG_4527.jpg",
+          caption: "La mia narcolettica preferita 😴💕",
+          photoData: "",
+          title: "Buongiorno dormigliona mia",
+          frase: "Spero vivamente che tu stia leggendo questo biglietto dopo esserti svegliata per davvero e non con un occhio chiuso e l'altro che cerca ancora il cuscino! Scherzi a parte, amo anche questo lato di te: il modo in cui ti raggomitoli sotto le coperte e sparisci dal mondo. Buongiorno alla mia narcolettica preferita, sei bellissima anche quando hai il segno del cuscino sulla guancia e i capelli tutti arruffati.",
+          ps: "P.S. Sei uno spettacolo anche appena sveglia, bambolina 😴💖"
+        },
+        {
+          day: 3,
+          photoName: "IMG_0719.jpg",
+          caption: "Nei tuoi occhi azzurri 💙",
+          photoData: "",
+          title: "Un mare calmo e limpido",
+          frase: "Ci sono giorni in cui mi fermo semplicemente a guardarti mentre parli, ridi o sei sovrappensiero, e ogni volta mi rendo conto di quanto sono fortunato. Perdermi nei tuoi occhi azzurri è come tuffarsi in un mare calmo e limpido dove tutti i problemi spariscono. Sono il posto più sicuro e meraviglioso in cui vorrei rifugiarmi per il resto della mia vita.",
+          ps: "P.S. Mi perdo ogni volta che mi guardi così, Ludovica 💙✨"
+        },
+        {
+          day: 4,
+          photoName: "IMG_0895.jpg",
+          caption: "La mia scimmietta combinaguai 😜❤️",
+          photoData: "",
+          title: "La mia scimmietta combinaguai",
+          frase: "Sei la mia scimmietta combinaguai, quella capace di stravolgermi i piani e di farmi ridere fino alle lacrime anche nelle giornate più pesanti e grigie. Hai un'energia contagiosa e una simpatia tutta tua che riesce a mettere di buon umore chiunque ti stia intorno. Non cambiare mai questo tuo modo di essere così spontaneo, perché è uno dei motivi principali per cui mi sono innamorato perdutamente di te.",
+          ps: "P.S. Non smettere mai di farmi ridere così, scimmietta 😜💕"
+        },
+        {
+          day: 5,
+          photoName: "IMG_1935.jpg",
+          caption: "Angelo o piccola peste? 😇😈",
+          photoData: "",
+          title: "Angelo o pestifera?",
+          frase: "Quando ti addormenti sembri davvero un angelo sceso in terra, così calma, serena e silenziosa... poi però apri gli occhi e torni subito a essere la mia pestifera preferita! È incredibile come tu riesca a passare dall'essere la ragazza più dolce del mondo a una piccola peste nel giro di tre secondi. Ti amo alla follia, bambolina mia, in ogni tua singola sfumatura.",
+          ps: "P.S. Ti amo in tutte le tue versioni, bambolina mia ❤️"
+        },
+        {
+          day: 6,
+          photoName: "IMG_7744.jpg",
+          caption: "Il mio rifugio dal freddo 🧣❤️",
+          photoData: "",
+          title: "Il mio rifugio dall'inverno",
+          frase: "Fuori l'aria si fa sempre più gelida e l'inverno si fa sentire, ma da quando ci sei tu nella mia vita io il freddo non lo sento più. Basta un tuo abbraccio stretto, il calore delle tue mani nelle mie o il semplice pensiero di rivederti a fine giornata per scaldarmi il cuore all'istante. Sei il mio rifugio preferito quando fuori piove o fa freddo.",
+          ps: "P.S. Copriti bene stamattina cucciola mia 🧣✨"
+        },
+        {
+          day: 7,
+          photoName: "IMG_5570.jpg",
+          caption: "Sempre a tenerti la mano 🌸",
+          photoData: "",
+          title: "Verso un capitolo nuovo",
+          frase: "Mancano ormai pochissimi giorni a una data che segnerà per sempre la tua vita, un traguardo che aspettavi da tanto tempo. Spero che tu stia iniziando a sentire un po' di emozione, perché sta per aprirsi un capitolo nuovo, bellissimo e pieno di libertà. Qualunque cosa accada, ricordati che io sarò sempre lì a tenerti la mano, bimba mia.",
+          ps: "P.S. Sempre al tuo fianco, tata mia 💕"
+        },
+        {
+          day: 8,
+          photoName: "IMG_3928.jpg",
+          caption: "La vera magia del Natale ✨💛",
+          photoData: "",
+          title: "Più luminosa di tutte le luminarie",
+          frase: "Oggi è festa e la città inizia a riempirsi di luci, alberi decorati e vetrine scintillanti, ma per me non c'è paragone che tenga: con quei tuoi capelli biondi che brillano al sole e quel sorriso luminoso, riesci a illuminare le mie giornate molto più di tutte le luminarie di Natale messe insieme. Sei tu la vera magia di questo periodo.",
+          ps: "P.S. Buon 8 Dicembre raggio di sole 🎄✨"
+        },
+        {
+          day: 9,
+          photoName: "IMG_5411.jpg",
+          caption: "Mentre recuperi le energie 😴💙",
+          photoData: "",
+          title: "Guardarti dormire in silenzio",
+          frase: "C'è una cosa che faccio molto spesso quando siamo insieme e di cui forse non ti accorgi nemmeno: restare in silenzio a guardarti dormire. Mentre la mia narcolettica recupera le energie, io mi perdo ad ammirare i lineamenti del tuo viso, il tuo respiro regolare e quella pace che trasmetti. Potrei passare ore intere così, senza mai stancarmi.",
+          ps: "P.S. Sei un incanto anche mentre dormi ovunque, cucciola 😴❤️"
+        },
+        {
+          day: 10,
+          photoName: "IMG_7057.jpg",
+          caption: "Con te il niente diventa tutto 🤍",
+          photoData: "",
+          title: "Con te il niente diventa tutto",
+          frase: "Grazie perché da quando ci sei tu ogni singolo momento, anche il più banale, diventa un ricordo da custodire. Non abbiamo bisogno di fare viaggi incredibili o chissà quali follie per stare bene: a me basta stare sul divano con te, chiacchierare del più e del meno o guardarci un film mentre crolli dal sonno a metà serata. Con te il 'niente' diventa 'tutto'.",
+          ps: "P.S. Ogni istante con te vale oro, Ludovica 🤍✨"
+        },
+        {
+          day: 11,
+          photoName: "IMG_7631.jpg",
+          caption: "Unica ed esattamente come sei 💖",
+          photoData: "",
+          title: "Persino meglio di ogni sogno",
+          frase: "Se dovessi provare a descriverti a qualcuno che non ti conosce, farei davvero fatica a trovare le parole giuste: sei bella da togliere il fiato, dolce al punto da far venire le carie, testarda quando ti metti in testa qualcosa e quel pizzico matta che rende la nostra storia unica. Sei esattamente la ragazza che avevo sempre sognato, anzi, sei persino meglio.",
+          ps: "P.S. Non cambiare mai di una virgola, bambolina 💖"
+        },
+        {
+          day: 12,
+          photoName: "IMG_5616.jpg",
+          caption: "Dove sei tu è casa mia ❤️",
+          photoData: "",
+          title: "Il mio posto preferito nel mondo",
+          frase: "Se mi chiedessero quale sia il mio posto preferito nel mondo, non risponderei mai con il nome di una città, di una spiaggia o di una montagna. Il mio posto preferito non si trova su nessuna cartina geografica: è esattamente dove sei tu, tata. Ovunque andremo e qualunque cosa faremo, finché ci sarai tu al mio fianco, io mi sentirò sempre a casa.",
+          ps: "P.S. Sei la mia casa ovunque siamo, tata mia ❤️🏡"
+        },
+        {
+          day: 13,
+          photoName: "IMG_2547.jpg",
+          caption: "1 Anno e 8 Mesi di Noi • -48h ai 18 ❤️✨",
+          photoData: "",
+          title: "Buon Mesiversario: 1 Anno e 8 Mesi! ❤️",
+          frase: "Oggi è un giorno doppio da festeggiare: non solo mancano esattamente quarantotto ore al tuo grande traguardo dei 18 anni, ma oggi è il nostro 13 Dicembre e festeggiamo 1 anno e 8 mesi insieme! Ripenso a quanto sei cresciuta, a tutto quello che abbiamo vissuto fianco a fianco in questi venti mesi e a quanto sei speciale. Sei pronta a fare questo grande salto e a diventare ufficialmente grande, piccola scimmietta? Il mondo là fuori non sa ancora cosa lo aspetta!",
+          ps: "P.S. Buon mesiversario (1 anno e 8 mesi!) e -48 ore alla mia diciottenne ❤️🥂🎂"
+        },
+        {
+          day: 14,
+          photoName: "IMG_7561.jpg",
+          caption: "Ultimo giorno da minorenne 👑✨",
+          photoData: "",
+          title: "L'ultimo giorno da minorenne",
+          frase: "Domani mattina ti sveglierai e nulla sarà più come prima: oggi è ufficialmente il tuo ultimo giorno da minorenne! Goditi ogni singolo istante di questa giornata, fai un bel respiro e preparati a festeggiare come meriti. Io sono già qui che conto le ore per farti gli auguri come si deve, bambolina mia. Ti amo più di ieri e meno di domani.",
+          ps: "P.S. A domani mattina alle 06:30, bambolina mia 👑❤️"
+        },
+        {
+          day: 15,
+          photoName: "cd233f52-8952-4c9c-bfbb-ee00e46f3dca.jpg",
+          caption: "Buon 18° Compleanno Ludovica 👑🎂🥂",
+          photoData: "",
+          title: "Buon 18° Compleanno Amore Mio! 👑",
+          frase: "Buon 18° compleanno, amore della mia vita! Oggi varchi una soglia importantissima, diventi ufficialmente grande e ti prendi in mano il tuo futuro, ma per me resterai sempre e comunque la mia dolce bimba dagli occhi color del cielo, quella da proteggere, coccolare e far ridere ogni giorno. Ti auguro con tutto il cuore di realizzare ogni singolo sogno che tieni chiuso nel cassetto, di avere sempre il coraggio di essere te stessa e di non perdere mai quella tua meravigliosa, travolgente follia. Sono immensamente fiero della donna straordinaria che stai diventando e non vedo l'ora di vivere al tuo fianco ogni singolo giorno di questa nuova, grande avventura. Auguri di cuore, mia splendida diciottenne!",
+          ps: "P.S. Auguri di cuore Ludovica, mia splendida diciottenne! Ti amo alla follia 👑🎂❤️✨"
+        },
+        {
+          day: 16,
+          photoName: "IMG_5505.jpg",
+          caption: "Primo risveglio da maggiorenne 😴😍",
+          photoData: "",
+          title: "Primo risveglio da maggiorenne",
+          frase: "Allora, come ci si sente al primo risveglio da maggiorenne? Hai già iniziato a sentirti più saggia e responsabile oppure hai esattamente lo stesso identico sonno di ieri mattina? Scommetto tutto sulla seconda opzione! Qualunque sia la risposta, sappi che ti amo da impazzire, narcolettica mia, e che questa nuova età ti dona già tantissimo.",
+          ps: "P.S. I 18 anni ti stanno d'incanto, cucciola mia 😍💙"
+        },
+        {
+          day: 17,
+          photoName: "IMG_4037.jpg",
+          caption: "Quegli occhi azzurri che parlano 💙",
+          photoData: "",
+          title: "Occhi azzurri che parlano da soli",
+          frase: "Amo tutto di te, dalla prima all'ultima cosa, persino i tuoi piccoli difetti che in realtà ti rendono ancora più vera e speciale. Amo la tua dolcezza infinita, il modo in cui ti prendi cura di chi ami e soprattutto il modo in cui mi guardi con quegli occhi azzurri che parlano da soli e in cui riesco a leggere tutto quello che provi, senza bisogno di parole.",
+          ps: "P.S. Ti leggo negli occhi ogni singola emozione, Ludovica 💙✨"
+        },
+        {
+          day: 18,
+          photoName: "IMG_2528.jpg",
+          caption: "Altri mille anni così insieme 🥂❤️",
+          photoData: "",
+          title: "Il mio unico desiderio per Natale",
+          frase: "Se in questo preciso istante potessi esprimere un solo desiderio per questo Natale, non chiederei regali materiali, soldi o fortuna: chiederei semplicemente la certezza di avere altri mille anni da passare esattamente così, insieme a te, a costruire la nostra vita passo dopo passo. Tu sei l'unico desiderio che conta davvero per me.",
+          ps: "P.S. Sei tutto quello che voglio, bambolina 🥂❤️"
+        },
+        {
+          day: 19,
+          photoName: "IMG_1962.jpg",
+          caption: "La parte migliore delle mie giornate 💕",
+          photoData: "",
+          title: "Primo pensiero al mattino",
+          frase: "Sei diventata la parte migliore di ogni mia giornata, il mio primo pensiero appena apro gli occhi la mattina e l'ultimo prima di addormentarmi la sera (anche se, diciamoci la verità, tu crolli sempre almeno due ore prima di me!). Sapere che ci sei mi dà una forza incredibile per affrontare qualsiasi ostacolo.",
+          ps: "P.S. Crolli sempre prima tu, ma ti amo uguale 💕😴"
+        },
+        {
+          day: 20,
+          photoName: "IMG_2728.jpg",
+          caption: "Grazie di avermi scelto, tata 🤍",
+          photoData: "",
+          title: "Amare davvero senza riserve",
+          frase: "Prima di incontrarti pensavo di sapere cosa volesse dire voler bene a qualcuno, ma è solo grazie a te che ho capito cosa significa amare davvero, senza riserve e senza paure. Mi hai insegnato a essere una persona migliore e a vedere il lato bello delle cose. Grazie di esistere e di avermi scelto, tata.",
+          ps: "P.S. Grazie di esistere vita mia, tata 🤍✨"
+        },
+        {
+          day: 21,
+          photoName: "IMG_0065.jpg",
+          caption: "Sempre al tuo fianco, ovunque ✨",
+          photoData: "",
+          title: "La mia promessa per te",
+          frase: "Oggi voglio farti una promessa importante, da rileggere ogni volta che ne sentirai il bisogno: io ci sarò sempre per te. Ci sarò nei momenti facili per festeggiare insieme, ci sarò in quelli difficili per asciugarti le lacrime e sostenerti, e ci sarò anche tutte le mattine in cui non vorrai alzarti dal letto, pronto a portarti la colazione e a riempirti di baci.",
+          ps: "P.S. Promesso per sempre, cucciola mia ❤️"
+        },
+        {
+          day: 22,
+          photoName: "IMG_4034.jpg",
+          caption: "Dolcezza e grinta insieme 🌸🔥",
+          photoData: "",
+          title: "Dolcezza e forza infinita",
+          frase: "Chi ti guarda da fuori potrebbe pensare che tu sia una bambolina delicata e fragile, ma io che ti conosco nel profondo so benissimo quanta forza, determinazione e carattere nascondi dentro di te. Questa tua combinazione di dolcezza e grinta è qualcosa di rarissimo, ed è uno dei motivi per cui mi innamoro di te ogni giorno di più.",
+          ps: "P.S. Sono fiero della donna che sei, Ludovica 🌸✨"
+        },
+        {
+          day: 23,
+          photoName: "IMG_1949.jpg",
+          caption: "Il mio miracolo quotidiano 🖤🤍",
+          photoData: "",
+          title: "Il mio miracolo quotidiano",
+          frase: "Manca pochissimo al Natale, l'attesa è quasi finita, ma la verità è che a me non serve aspettare la notte del 24 per credere nei miracoli. Il mio miracolo quotidiano sei tu, scimmietta: la capacità che hai di rendermi felice con un semplice messaggio, una smorfia buffa o un bacio rubato all'improvviso.",
+          ps: "P.S. Non vedo l'ora che sia domani, scimmietta ✨❤️"
+        },
+        {
+          day: 24,
+          photoName: "6b8af5ee-1bc6-41ab-99c5-fb035a2ce312.jpg",
+          caption: "La stella più luminosa sei tu 🌟❤️",
+          photoData: "",
+          title: "Buona Vigilia di Natale, bimba mia",
+          frase: "Buona Vigilia di Natale, bimba mia. Stasera, quando uscirai e alzerai lo sguardo verso il cielo stellato, prova a cercare la stella più grande e luminosa di tutte: ecco, anche se è bellissima, non è assolutamente niente in confronto alla luce che porti tu nella mia vita. Non vedo l'ora di stringerti forte e festeggiare con te.",
+          ps: "P.S. Buona Vigilia amore della mia vita 🌟❤️"
+        },
+        {
+          day: 25,
+          photoName: "7893453a-9f16-498a-ae40-d7e92551e4d1.JPG",
+          caption: "Buon Natale Amore Mio Grande 🎄❤️✨",
+          photoData: "",
+          title: "Buon Natale, Amore Mio Grande! 🎄",
+          frase: "Buon Natale, amore mio grande. Siamo arrivati all'ultimo bigliettino di questo calendario, ma la nostra storia è appena all'inizio. Ti auguro un Natale pieno di gioia e calore, e mi auguro che questo sia soltanto uno dei tantissimi Natali che passeremo insieme, sempre così, mano nella mano e occhi negli occhi. Ti amo infinitamente!",
+          ps: "P.S. Buon Natale Ludovica, ti amo infinitamente! 🎄❤️✨"
+        }
+      ]
+    };
+
+    // ==================== STATO, CLOUD FIREBASE & PERSISTENZA ====================
+    const STORAGE_CFG = "avvento_ludovica_cfg_v8";
+    const STORAGE_STATE = "avvento_ludovica_state_v8";
+    let config = loadConfig();
+    let state = { opened: [], hearted: [], simDate: "" };
+    let firestoreDb = null;
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_CFG);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.days) && parsed.days.length === 25) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_STATE);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            state.opened = Array.isArray(parsed.opened) ? parsed.opened : [];
+            state.hearted = Array.isArray(parsed.hearted) ? parsed.hearted : [];
+            state.simDate = typeof parsed.simDate === "string" ? parsed.simDate : "";
+          }
+        }
+      } catch (e) {}
+    }
+
+    function initFirebaseCloud() {
+      try {
+        if (!FIREBASE_CONFIG || typeof firebase === "undefined") return;
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        firestoreDb = firebase.firestore();
+        firebase.auth().signInAnonymously().catch(err => console.warn("Auth anonima:", err));
+
+        firestoreDb.doc(FIREBASE_DOC_PATH).onSnapshot(snap => {
+          if (!snap.exists) return;
+          const remote = snap.data();
+          if (remote && remote.meta) {
+            config.herName = remote.meta.herName || config.herName;
+            config.initials = remote.meta.initials || config.initials;
+            config.year = remote.meta.year || config.year;
+            config.subtitle = remote.meta.subtitle || config.subtitle;
+            config.whatsapp = remote.meta.whatsapp || config.whatsapp;
+            try { localStorage.setItem(STORAGE_CFG, JSON.stringify(config)); } catch (e) {}
+            renderHeader();
+          }
+          if (remote && remote.state) {
+            state.opened = Array.isArray(remote.state.opened) ? remote.state.opened : state.opened;
+            state.hearted = Array.isArray(remote.state.hearted) ? remote.state.hearted : state.hearted;
+            saveStateLocalOnly();
+            renderGrid();
+          }
+        });
+
+        firestoreDb.collection(`${FIREBASE_DOC_PATH}/days`).onSnapshot(querySnap => {
+          let updated = false;
+          querySnap.forEach(docSnap => {
+            const dData = docSnap.data();
+            if (dData && typeof dData.day === "number") {
+              const idx = config.days.findIndex(item => item.day === dData.day);
+              if (idx !== -1) {
+                config.days[idx] = Object.assign({}, config.days[idx], dData);
+                updated = true;
+              }
+            }
+          });
+          if (updated) {
+            try { localStorage.setItem(STORAGE_CFG, JSON.stringify(config)); } catch (e) {}
+            renderGrid();
+          }
+        });
+      } catch (e) {
+        console.warn("Firebase init skipped:", e);
+      }
+    }
+
+    function syncConfigToCloud() {
+      try {
+        localStorage.setItem(STORAGE_CFG, JSON.stringify(config));
+      } catch (e) {}
+      if (firestoreDb) {
+        firestoreDb.doc(FIREBASE_DOC_PATH).set({
+          meta: {
+            herName: config.herName,
+            initials: config.initials,
+            year: config.year,
+            subtitle: config.subtitle,
+            whatsapp: config.whatsapp
+          }
+        }, { merge: true }).catch(err => console.warn("Sync meta cloud:", err));
+
+        config.days.forEach(dayObj => {
+          firestoreDb.doc(`${FIREBASE_DOC_PATH}/days/day_${dayObj.day}`)
+            .set(dayObj, { merge: true })
+            .catch(err => console.warn(`Sync day_${dayObj.day}:`, err));
+        });
+      }
+    }
+
+    function saveStateLocalOnly() {
+      try {
+        localStorage.setItem(STORAGE_STATE, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function saveState() {
+      saveStateLocalOnly();
+      if (firestoreDb) {
+        firestoreDb.doc(FIREBASE_DOC_PATH).set({
+          state: { opened: state.opened, hearted: state.hearted }
+        }, { merge: true }).catch(() => {});
+      }
+    }
+
+    function escapeHtmlAttr(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    // ==================== GESTIONE DATA E BLOCCO ORE 06:30 ====================
+    function getEffectiveNow() {
+      if (state.simDate) {
+        const parsed = new Date(state.simDate);
+        if (!isNaN(parsed.getTime())) return parsed;
+      }
+      return new Date();
+    }
+
+    function getUnlockTimestampForDay(dayNum) {
+      return new Date(config.year, 11, dayNum, 6, 30, 0, 0);
+    }
+
+    function isDayUnlocked(dayNum, nowDate) {
+      return nowDate.getTime() >= getUnlockTimestampForDay(dayNum).getTime();
+    }
+
+    function formatCountdown(ms) {
+      if (ms <= 0) return "00s";
+      const totalSec = Math.floor(ms / 1000);
+      const days = Math.floor(totalSec / 86400);
+      const hours = Math.floor((totalSec % 86400) / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      const pad = n => String(n).padStart(2, '0');
+      if (days > 0) return `${days}g ${pad(hours)}h ${pad(mins)}m`;
+      return `${pad(hours)}h ${pad(mins)}m ${pad(secs)}s`;
+    }
+
+    // ==================== AUDIO SOFFUSO ====================
+    let audioCtx = null;
+    function playSoftChime(type) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const notes = type === "bday"
+          ? [523.25, 659.25, 783.99, 1046.50, 1318.51]
+          : type === "open"
+            ? [523.25, 659.25, 783.99, 1046.50]
+            : type === "heart"
+              ? [587.33, 880.00]
+              : [329.63, 293.66];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.085);
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.085);
+          gain.gain.exponentialRampToValueAtTime(0.055, now + idx * 0.085 + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.085 + 0.55);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.085);
+          osc.stop(now + idx * 0.085 + 0.6);
+        });
+      } catch (e) {}
+    }
+
+    // ==================== RENDER INTERFACCIA ====================
+    function renderHeader() {
+      document.getElementById('herNameBadge').textContent = `Per ${config.herName}`;
+      document.getElementById('subtitleDisplay').textContent = config.subtitle;
+      document.getElementById('sealInitials').textContent = config.initials || "Noi ❤️";
+
+      const lockBtn = document.getElementById('secretLockBtn');
+      if (IS_LOCKED_FOR_HER && lockBtn) {
+        lockBtn.remove();
+      }
+    }
+
+    function updateStatusBanner() {
+      const now = getEffectiveNow();
+      const statusEl = document.getElementById('liveStatusText');
+      const simBanner = document.getElementById('simBanner');
+      const simBannerText = document.getElementById('simBannerText');
+
+      if (state.simDate && !IS_LOCKED_FOR_HER) {
+        simBanner.classList.remove('hidden');
+        simBannerText.textContent = now.toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      } else if (simBanner) {
+        simBanner.classList.add('hidden');
+      }
+
+      const nextLocked = config.days.find(d => !isDayUnlocked(d.day, now));
+      if (!nextLocked) {
+        statusEl.textContent = "Tutte le 25 lettere sono sbloccate! Buon Natale ❤️";
+        return;
+      }
+
+      const target = getUnlockTimestampForDay(nextLocked.day);
+      const diff = target.getTime() - now.getTime();
+      const isAnniv = nextLocked.day === 13;
+      const isBday = nextLocked.day === 15;
+      const isXmas = nextLocked.day === 25;
+      statusEl.textContent = isAnniv
+        ? `💑 1 Anno e 8 Mesi il 13/12 tra ${formatCountdown(diff)}`
+        : isBday
+          ? `👑 18 anni il 15/12 tra ${formatCountdown(diff)}`
+          : isXmas
+            ? `🎄 Natale il 25/12 tra ${formatCountdown(diff)}`
+            : `Giorno ${nextLocked.day} alle 06:30 • tra ${formatCountdown(diff)}`;
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('calendarGrid');
+      const now = getEffectiveNow();
+      grid.innerHTML = '';
+
+      let nextLockedFound = false;
+
+      config.days.forEach(entry => {
+        const dayNum = entry.day;
+        const isAnniv = dayNum === 13;
+        const isBday = dayNum === 15;
+        const isXmas = dayNum === 25;
+        const isSpecialDay = isAnniv || isBday || isXmas;
+        const unlocked = isDayUnlocked(dayNum, now);
+        const isOpened = state.opened.includes(dayNum);
+        const hearted = state.hearted.includes(dayNum);
+
+        let isNextLocked = false;
+        if (!unlocked && !nextLockedFound) {
+          isNextLocked = true;
+          nextLockedFound = true;
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', `Giorno ${dayNum} Dicembre`);
+        btn.onclick = () => handleDayTap(dayNum);
+
+        if (isOpened) {
+          btn.className = isXmas
+            ? "col-span-3 tile-press relative py-4 px-3 rounded-2xl ivory-paper border-2 border-champagne-400 flex flex-col items-center justify-center shadow-lg overflow-hidden"
+            : isSpecialDay
+              ? "tile-press relative aspect-[1/1.08] rounded-2xl ivory-paper border-2 border-champagne-400 p-2 flex flex-col items-center justify-center shadow-lg overflow-hidden"
+              : "tile-press relative aspect-[1/1.08] rounded-2xl ivory-paper border border-champagne-400/70 p-2 flex flex-col items-center justify-center shadow-md overflow-hidden";
+          btn.innerHTML = `
+            <span class="absolute top-2 left-2.5 font-serif text-xs font-bold text-rosegold-600">${dayNum}</span>
+            <span class="absolute top-1.5 right-2 text-[11px] text-rosegold-600">${hearted ? '❤️' : '✓'}</span>
+            <span class="text-xl mb-1">${isXmas ? '🎄' : isAnniv ? '💑' : isBday ? '👑' : (entry.photoData ? '📸' : '✉️')}</span>
+            <span class="font-serif text-[12px] font-bold text-twilight-950 line-clamp-2 text-center leading-tight px-1">
+              ${entry.title}
+            </span>
+          `;
+        } else if (unlocked) {
+          btn.className = isXmas
+            ? "col-span-3 tile-press unlocked-glow relative py-4 px-3 rounded-2xl bg-gradient-to-r from-rosegold-600 via-rosegold-500 to-champagne-500 border-2 border-champagne-200 flex flex-col items-center justify-center overflow-hidden"
+            : isSpecialDay
+              ? "tile-press unlocked-glow relative aspect-[1/1.08] rounded-2xl bg-gradient-to-br from-rosegold-600 via-rosegold-500 to-champagne-500 border-2 border-champagne-200 p-2 flex flex-col items-center justify-center overflow-hidden"
+              : "tile-press unlocked-glow relative aspect-[1/1.08] rounded-2xl bg-gradient-to-br from-rosegold-600 via-rosegold-500 to-twilight-800 border-2 border-champagne-300/85 p-2 flex flex-col items-center justify-center overflow-hidden";
+          btn.innerHTML = `
+            ${isAnniv ? '<span class="text-sm mb-0.5">💑</span>' : isBday ? '<span class="text-sm mb-0.5">👑</span>' : (isXmas ? '<span class="text-base mb-0.5">🎄</span>' : '')}
+            <span class="font-serif text-2xl sm:text-3xl font-bold text-ivory-50 leading-none">${dayNum}</span>
+            <span class="mt-1 px-2 py-0.5 rounded-full bg-champagne-200/25 border border-champagne-200/55 text-[8.5px] font-bold uppercase tracking-wider text-champagne-200">
+              ${isAnniv ? '1a 8m ❤️' : isBday ? '18 Anni ✨' : (isXmas ? 'Buon Natale ✨' : 'Apri ✉️')}
+            </span>
+          `;
+        } else {
+          btn.className = isXmas
+            ? "col-span-3 tile-press relative py-4 px-3 rounded-2xl glass-velvet border-2 border-champagne-400/75 flex flex-col items-center justify-center overflow-hidden"
+            : isSpecialDay
+              ? "tile-press relative aspect-[1/1.08] rounded-2xl glass-velvet border-2 border-champagne-400/75 p-2 flex flex-col items-center justify-center overflow-hidden"
+              : isNextLocked
+                ? "tile-press relative aspect-[1/1.08] rounded-2xl glass-velvet border border-champagne-300/60 p-2 flex flex-col items-center justify-center overflow-hidden"
+                : "tile-press relative aspect-[1/1.08] rounded-2xl glass-velvet border border-champagne-300/20 p-2 flex flex-col items-center justify-center opacity-85 overflow-hidden";
+
+          btn.innerHTML = `
+            <span class="absolute top-2 right-2 text-champagne-200/50 text-[10px]">${isAnniv ? '💑' : isBday ? '👑' : (isXmas ? '🎄' : '🔒')}</span>
+            <span class="font-serif text-xl sm:text-2xl font-bold ${isSpecialDay ? 'text-champagne-200' : 'text-ivory-100/75'}">${dayNum}</span>
+            ${isAnniv
+              ? '<span class="mt-1 px-1.5 py-0.5 rounded-full bg-rosegold-500/35 border border-rosegold-400/55 text-[8px] font-bold text-champagne-200">1 Anno 8 Mesi ❤️</span>'
+              : isBday
+                ? '<span class="mt-1 px-1.5 py-0.5 rounded-full bg-champagne-400/25 border border-champagne-300/45 text-[8px] font-bold text-champagne-200">18 Anni 👑</span>'
+                : isXmas
+                  ? '<span class="mt-1 px-2 py-0.5 rounded-full bg-champagne-400/25 border border-champagne-300/45 text-[9px] font-bold text-champagne-200">25 Dicembre • Buon Natale 🎄</span>'
+                  : isNextLocked
+                    ? '<span class="mt-1 px-1.5 py-0.5 rounded-full bg-champagne-300/20 border border-champagne-300/40 text-[8px] font-semibold text-champagne-200">☕ 06:30</span>'
+                    : '<span class="mt-1 text-[9px] text-ivory-300/45 font-medium">06:30</span>'
+            }
+          `;
+        }
+
+        grid.appendChild(btn);
+      });
+    }
+
+    // ==================== INTERAZIONE BUSTA E LETTERA ====================
+    let activeLetterDay = null;
+    let lockedCountdownTimer = null;
+
+    function handleDayTap(dayNum) {
+      const now = getEffectiveNow();
+      if (!isDayUnlocked(dayNum, now)) {
+        openLockedModal(dayNum);
+        return;
+      }
+
+      activeLetterDay = dayNum;
+      const entry = config.days.find(d => d.day === dayNum);
+      const alreadyOpened = state.opened.includes(dayNum);
+      const isAnniv = dayNum === 13;
+      const isBday = dayNum === 15;
+      const isXmas = dayNum === 25;
+
+      document.getElementById('letterDateHeading').textContent = isAnniv
+        ? "💑 13 Dicembre • 1 Anno e 8 Mesi Insieme"
+        : isBday
+          ? "👑 15 Dicembre • Buon 18° Compleanno"
+          : isXmas
+            ? "🎄 25 Dicembre • Buon Natale Amore Mio"
+            : `${dayNum} Dicembre • Buongiorno tata mia`;
+      document.getElementById('letterTitle').textContent = entry.title;
+      document.getElementById('letterBody').textContent = entry.frase;
+      document.getElementById('letterPs').textContent = entry.ps || "P.S. Ti amo tantissimo ❤️";
+
+      const photoBox = document.getElementById('polaroidPhotoBox');
+      const placeholderBox = document.getElementById('polaroidPlaceholderBox');
+      const polaroidImg = document.getElementById('polaroidImg');
+      document.getElementById('polaroidCaptionText').textContent = entry.caption || "Noi due ✨";
+
+      if (entry.photoData) {
+        polaroidImg.src = entry.photoData;
+        photoBox.classList.remove('hidden');
+        placeholderBox.classList.add('hidden');
+      } else {
+        polaroidImg.src = "";
+        photoBox.classList.add('hidden');
+        placeholderBox.classList.remove('hidden');
+      }
+
+      updateKeepHeartButton(state.hearted.includes(dayNum));
+
+      const modal = document.getElementById('letterModal');
+      const envStage = document.getElementById('envelopeStage');
+      const sheetStage = document.getElementById('letterSheetStage');
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (!alreadyOpened) {
+        resetEnvelopeVisuals(dayNum);
+        envStage.classList.remove('hidden');
+        sheetStage.classList.add('hidden');
+      } else {
+        envStage.classList.add('hidden');
+        sheetStage.classList.remove('hidden');
+      }
+    }
+
+    function resetEnvelopeVisuals(dayNum) {
+      const isAnniv = dayNum === 13;
+      const isBday = dayNum === 15;
+      const isXmas = dayNum === 25;
+      document.getElementById('envDayLabel').textContent = isAnniv
+        ? "💑 13 Dicembre • 1 Anno e 8 Mesi Insieme"
+        : isBday
+          ? "👑 15 Dicembre • Buon 18° Compleanno"
+          : isXmas
+            ? "🎄 25 Dicembre • Buon Natale"
+            : `${dayNum} Dicembre • 06:30`;
+      document.getElementById('sealInitials').textContent = isAnniv
+        ? "1a 8m ❤️"
+        : isBday
+          ? "18 ✨"
+          : isXmas
+            ? "🎄❤️"
+            : (config.initials || "L + A");
+      document.getElementById('envelopeFlap').classList.remove('flap-open');
+      document.getElementById('waxSealBtn').classList.remove('seal-break');
+    }
+
+    function breakWaxSeal() {
+      if (!activeLetterDay) return;
+      const isSpecial = activeLetterDay === 13 || activeLetterDay === 15 || activeLetterDay === 25;
+      playSoftChime(isSpecial ? "bday" : "open");
+
+      document.getElementById('waxSealBtn').classList.add('seal-break');
+      setTimeout(() => {
+        document.getElementById('envelopeFlap').classList.add('flap-open');
+      }, 150);
+
+      if (!state.opened.includes(activeLetterDay)) {
+        state.opened.push(activeLetterDay);
+        saveState();
+        renderGrid();
+      }
+
+      spawnCelebrationParticles(isSpecial ? 48 : 24, isSpecial);
+
+      setTimeout(() => {
+        document.getElementById('envelopeStage').classList.add('hidden');
+        document.getElementById('letterSheetStage').classList.remove('hidden');
+      }, 700);
+    }
+
+    function replayEnvelopeAnimation() {
+      if (!activeLetterDay) return;
+      resetEnvelopeVisuals(activeLetterDay);
+      document.getElementById('letterSheetStage').classList.add('hidden');
+      document.getElementById('envelopeStage').classList.remove('hidden');
+    }
+
+    function closeLetterModal() {
+      const modal = document.getElementById('letterModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeLetterDay = null;
+    }
+
+    function openPhotoLightbox() {
+      if (!activeLetterDay) return;
+      const entry = config.days.find(d => d.day === activeLetterDay);
+      if (!entry || !entry.photoData) return;
+      document.getElementById('lightboxFullImg').src = entry.photoData;
+      document.getElementById('lightboxFullCaption').textContent = entry.caption || "Noi due ✨";
+      const lb = document.getElementById('photoLightboxModal');
+      lb.classList.remove('hidden');
+      lb.classList.add('flex');
+    }
+
+    function closePhotoLightbox() {
+      const lb = document.getElementById('photoLightboxModal');
+      lb.classList.add('hidden');
+      lb.classList.remove('flex');
+    }
+
+    function keepInHeart() {
+      if (!activeLetterDay) return;
+      if (!state.hearted.includes(activeLetterDay)) {
+        state.hearted.push(activeLetterDay);
+        saveState();
+        renderGrid();
+      }
+      updateKeepHeartButton(true);
+      playSoftChime("heart");
+      spawnCelebrationParticles(18, false);
+      showToast("Lettera custodita nel cuore ❤️", "💖");
+    }
+
+    function updateKeepHeartButton(isHearted) {
+      const btn = document.getElementById('keepHeartBtn');
+      const icon = document.getElementById('keepHeartIcon');
+      const text = document.getElementById('keepHeartText');
+      if (isHearted) {
+        btn.className = "flex-1 py-3 px-3 rounded-2xl bg-rosegold-500/20 border-2 border-rosegold-500 text-rosegold-600 font-bold text-xs flex items-center justify-center gap-1.5";
+        icon.textContent = "💖";
+        text.textContent = "Nel cuore!";
+      } else {
+        btn.className = "flex-1 py-3 px-3 rounded-2xl bg-ivory-200 border border-champagne-400/50 text-twilight-950 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95";
+        icon.textContent = "❤️";
+        text.textContent = "Nel cuore";
+      }
+    }
+
+    function replyOnWhatsapp() {
+      if (!activeLetterDay) return;
+      const entry = config.days.find(d => d.day === activeLetterDay);
+      const isAnniv = activeLetterDay === 13;
+      const isBday = activeLetterDay === 15;
+      const msg = isAnniv
+        ? `Amore mio, buon mesiversario (1 anno e 8 mesi insieme!) ❤️🥂 Ho appena letto la lettera del 13 Dicembre ("${entry.title}") ✨`
+        : isBday
+          ? `Amore mio, ho appena aperto la lettera dei miei 18 anni del 15 Dicembre ("${entry.title}") 👑🎂❤️ Ti amo tantissimo!`
+          : `Buongiorno amore mio ❤️ Ho appena aperto la lettera del ${activeLetterDay} Dicembre ("${entry.title}") e mi hai fatto sorridere appena sveglia ✨`;
+      openWhatsappWithMessage(msg);
+    }
+
+    function sendThoughtToHim() {
+      playSoftChime("heart");
+      spawnCelebrationParticles(20, false);
+      const phrases = [
+        "Ti stavo pensando proprio adesso ❤️✨",
+        "Un bacio a distanza da sotto le coperte 💋🌙",
+        "Vorrei essere lì con te adesso 🤍✨"
+      ];
+      openWhatsappWithMessage(phrases[Math.floor(Math.random() * phrases.length)]);
+    }
+
+    function openWhatsappWithMessage(text) {
+      const encoded = encodeURIComponent(text);
+      const phone = (config.whatsapp || "").replace(/\D/g, "");
+      const url = phone ? `https://wa.me/${phone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    // ==================== MODALE BLOCCO ORE 06:30 ====================
+    function openLockedModal(dayNum) {
+      playSoftChime("locked");
+      const target = getUnlockTimestampForDay(dayNum);
+      const isAnniv = dayNum === 13;
+      const isBday = dayNum === 15;
+      document.getElementById('lockedModalSubtitle').textContent = isAnniv
+        ? "Questa lettera speciale per il nostro mesiversario (1 anno e 8 mesi!) si aprirà il 13 Dicembre alle 06:30 💑❤️"
+        : isBday
+          ? "Questa lettera speciale per i tuoi 18 anni si aprirà la mattina del 15 Dicembre alle 06:30 👑"
+          : `Questa lettera si aprirà la mattina del ${dayNum} Dicembre alle 06:30.`;
+
+      const updateTimer = () => {
+        const now = getEffectiveNow();
+        const diff = target.getTime() - now.getTime();
+        if (diff <= 0) {
+          closeLockedModal();
+          renderGrid();
+          handleDayTap(dayNum);
+          return;
+        }
+        document.getElementById('lockedCountdownDisplay').textContent = formatCountdown(diff);
+      };
+
+      updateTimer();
+      if (lockedCountdownTimer) clearInterval(lockedCountdownTimer);
+      lockedCountdownTimer = setInterval(updateTimer, 1000);
+
+      const modal = document.getElementById('lockedModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLockedModal() {
+      if (lockedCountdownTimer) clearInterval(lockedCountdownTimer);
+      const modal = document.getElementById('lockedModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // ==================== CONTROLLO PIN 0427 ====================
+    let titleTapCount = 0;
+    let titleTapResetTimer = null;
+
+    function handleSecretTitleTap() {
+      if (IS_GIRLFRIEND_BUILD) return;
+      titleTapCount++;
+      clearTimeout(titleTapResetTimer);
+      if (titleTapCount >= 3) {
+        titleTapCount = 0;
+        openPinPrompt();
+      } else {
+        titleTapResetTimer = setTimeout(() => { titleTapCount = 0; }, 1200);
+      }
+    }
+
+    function openPinPrompt(e) {
+      if (e) e.stopPropagation();
+      if (IS_GIRLFRIEND_BUILD) return;
+      const pinInput = document.getElementById('pinCodeInput');
+      const errText = document.getElementById('pinErrorText');
+      if (!pinInput) return;
+      pinInput.value = "";
+      if (errText) errText.classList.add('hidden');
+      const modal = document.getElementById('pinModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => pinInput.focus(), 80);
+    }
+
+    function closePinModal() {
+      const modal = document.getElementById('pinModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function verifyCreatorPin() {
+      const pinInput = document.getElementById('pinCodeInput');
+      const entered = (pinInput.value || "").trim();
+      if (entered === CREATOR_PIN) {
+        closePinModal();
+        openCreatorModal();
+      } else {
+        document.getElementById('pinErrorText').classList.remove('hidden');
+        pinInput.value = "";
+        pinInput.focus();
+      }
+    }
+
+    // ==================== PANNELLO CREATOR ====================
+    function openCreatorModal() {
+      if (IS_GIRLFRIEND_BUILD) return;
+      document.getElementById('cfgHerName').value = config.herName;
+      document.getElementById('cfgInitials').value = config.initials || "Noi ❤️";
+      document.getElementById('cfgYear').value = config.year;
+      document.getElementById('cfgSubtitle').value = config.subtitle;
+      document.getElementById('cfgWhatsapp').value = config.whatsapp || "";
+      document.getElementById('simDatetimeInput').value = state.simDate || "";
+
+      const count = config.days.filter(d => Boolean(d.photoData)).length;
+      document.getElementById('importedPhotosBadge').textContent = `${count}/25 foto pronte`;
+
+      const list = document.getElementById('daysEditorList');
+      list.innerHTML = '';
+
+      config.days.forEach((d, idx) => {
+        const isAnniv = d.day === 13;
+        const isBday = d.day === 15;
+        const isSpecial = isAnniv || isBday;
+        const card = document.createElement('div');
+        card.className = isSpecial
+          ? "bg-champagne-200/35 border-2 border-champagne-400 rounded-2xl p-3.5 space-y-2"
+          : "bg-white border border-ivory-300 rounded-2xl p-3.5 space-y-2";
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-rosegold-600">${isAnniv ? '💑 13 Dicembre • Mesiversario 1a 8m' : isBday ? '👑 15 Dicembre • 18° Compleanno' : `${d.day} Dicembre • ore 06:30`}</span>
+            <span class="text-[10px] font-semibold ${d.photoData ? 'text-emerald-700' : 'text-twilight-700/60'}">
+              ${d.photoData ? '📸 Foto inserita' : escapeHtmlAttr(d.photoName || '')}
+            </span>
+          </div>
+          <div class="flex items-center gap-2.5 bg-ivory-100 p-2 rounded-xl border border-ivory-300/70">
+            <div class="w-12 h-12 rounded-lg overflow-hidden bg-ivory-200 shrink-0 flex items-center justify-center">
+              ${d.photoData ? `<img src="${d.photoData}" alt="Foto ${d.day}" class="w-full h-full object-cover" />` : '<span>🖼️</span>'}
+            </div>
+            <div class="flex-1 min-w-0 space-y-1">
+              <input type="text" data-i="${idx}" data-k="caption" value="${escapeHtmlAttr(d.caption || '')}" placeholder="Didascalia Polaroid" class="w-full px-2.5 py-1 rounded-lg bg-white border border-ivory-300 text-xs" />
+              <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rosegold-500/15 text-rosegold-600 text-[10px] font-bold cursor-pointer">
+                <span>🔄 Cambia foto</span>
+                <input type="file" accept="image/*" onchange="replaceSingleDayPhoto(event, ${idx})" class="hidden" />
+              </label>
+            </div>
+          </div>
+          <input type="text" data-i="${idx}" data-k="title" value="${escapeHtmlAttr(d.title)}" class="w-full px-3 py-1.5 rounded-xl bg-ivory-100 border border-ivory-300 text-xs font-bold" />
+          <textarea rows="3" data-i="${idx}" data-k="frase" class="w-full px-3 py-1.5 rounded-xl bg-ivory-100 border border-ivory-300 text-xs leading-relaxed">${escapeHtmlAttr(d.frase)}</textarea>
+          <input type="text" data-i="${idx}" data-k="ps" value="${escapeHtmlAttr(d.ps || '')}" class="w-full px-3 py-1.5 rounded-xl bg-ivory-100 border border-ivory-300 text-xs italic text-rosegold-600" />
+        `;
+        list.appendChild(card);
+      });
+
+      const modal = document.getElementById('creatorModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCreatorModal() {
+      const modal = document.getElementById('creatorModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function compressImageBlobToDataUrl(blob, maxSide, quality) {
+      const side = maxSide || 850;
+      const q = quality || 0.76;
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          let w = img.width;
+          let h = img.height;
+          if (w > side || h > side) {
+            if (w >= h) {
+              h = Math.round((h * side) / w);
+              w = side;
+            } else {
+              w = Math.round((w * side) / h);
+              h = side;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', q));
+        };
+        img.onerror = err => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+
+    async function handleZipOrPhotosUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      const progEl = document.getElementById('zipProgressText');
+      const btnLabel = document.getElementById('zipUploadBtnLabel');
+      progEl.classList.remove('hidden');
+      progEl.textContent = "Estrazione foto in corso...";
+      btnLabel.textContent = "Elaborazione...";
+
+      try {
+        const extractedMap = new Map();
+        const orderedBlobs = [];
+
+        for (const file of files) {
+          if (file.name.toLowerCase().endsWith('.zip') || file.type === 'application/zip') {
+            if (typeof JSZip === 'undefined') throw new Error("JSZip non disponibile");
+            const zip = await JSZip.loadAsync(file);
+            const entries = Object.values(zip.files).filter(entry =>
+              !entry.dir &&
+              !entry.name.startsWith('__MACOSX') &&
+              /\.(jpe?g|png|webp)$/i.test(entry.name)
+            );
+
+            for (let i = 0; i < entries.length; i++) {
+              const entry = entries[i];
+              const baseName = entry.name.split('/').pop();
+              progEl.textContent = `Ottimizzazione ${i + 1}/${entries.length}...`;
+              const blob = await entry.async('blob');
+              extractedMap.set(baseName.toLowerCase(), { name: baseName, blob: blob });
+              orderedBlobs.push({ name: baseName, blob: blob });
+            }
+          } else if (/^image\//i.test(file.type)) {
+            extractedMap.set(file.name.toLowerCase(), { name: file.name, blob: file });
+            orderedBlobs.push({ name: file.name, blob: file });
+          }
+        }
+
+        if (orderedBlobs.length === 0) {
+          showToast("Nessuna foto trovata nello ZIP.", "⚠️");
+          return;
+        }
+
+        const usedNames = new Set();
+        for (let idx = 0; idx < config.days.length; idx++) {
+          const targetName = (config.days[idx].photoName || "").toLowerCase();
+          if (targetName && extractedMap.has(targetName)) {
+            const item = extractedMap.get(targetName);
+            config.days[idx].photoData = await compressImageBlobToDataUrl(item.blob);
+            config.days[idx].photoName = item.name;
+            usedNames.add(targetName);
+          }
+        }
+
+        const remainingPool = orderedBlobs.filter(it => !usedNames.has(it.name.toLowerCase()));
+        let poolCursor = 0;
+        for (let idx = 0; idx < config.days.length; idx++) {
+          if (!config.days[idx].photoData && poolCursor < remainingPool.length) {
+            const item = remainingPool[poolCursor++];
+            config.days[idx].photoData = await compressImageBlobToDataUrl(item.blob);
+            config.days[idx].photoName = item.name;
+          }
+        }
+
+        syncConfigToCloud();
+
+        renderHeader();
+        renderGrid();
+        openCreatorModal();
+        showToast("Tutte le foto sono state inserite nelle Polaroid! 📸❤️", "✨");
+      } catch (err) {
+        console.error(err);
+        showToast("Errore lettura ZIP. Riprova!", "⚠️");
+      } finally {
+        progEl.classList.add('hidden');
+        btnLabel.textContent = "Carica file .ZIP o Foto";
+        event.target.value = "";
+      }
+    }
+
+    async function replaceSingleDayPhoto(event, dayIndex) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        config.days[dayIndex].photoData = await compressImageBlobToDataUrl(file);
+        config.days[dayIndex].photoName = file.name;
+        syncConfigToCloud();
+        renderGrid();
+        openCreatorModal();
+        showToast(`Foto del ${dayIndex + 1} Dicembre aggiornata! 📸`, "💖");
+      } catch (e) {
+        showToast("Impossibile caricare questa foto.", "⚠️");
+      }
+    }
+
+    function clearAllImportedPhotos() {
+      config.days.forEach((d, i) => {
+        d.photoData = "";
+        d.photoName = DEFAULT_DATA.days[i].photoName;
+      });
+      syncConfigToCloud();
+      renderGrid();
+      openCreatorModal();
+      showToast("Foto rimosse.", "🗑️");
+    }
+
+    function saveCreatorChanges() {
+      config.herName = document.getElementById('cfgHerName').value.trim() || "Ludovica";
+      config.initials = document.getElementById('cfgInitials').value.trim() || "L + A";
+      config.year = parseInt(document.getElementById('cfgYear').value, 10) || 2026;
+      config.subtitle = document.getElementById('cfgSubtitle').value.trim() || DEFAULT_DATA.subtitle;
+      config.whatsapp = document.getElementById('cfgWhatsapp').value.replace(/\D/g, '');
+
+      document.querySelectorAll('#daysEditorList [data-i]').forEach(el => {
+        const idx = parseInt(el.dataset.i, 10);
+        const key = el.dataset.k;
+        config.days[idx][key] = el.value;
+      });
+
+      syncConfigToCloud();
+      renderHeader();
+      renderGrid();
+      closeCreatorModal();
+      showToast(firestoreDb ? "Salvato e sincronizzato sul Cloud! ☁️✨" : "Modifiche salvate! ✨", "✨");
+    }
+
+    function resetToDefaultConfig() {
+      localStorage.removeItem(STORAGE_CFG);
+      config = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      syncConfigToCloud();
+      renderHeader();
+      renderGrid();
+      openCreatorModal();
+      showToast("Testi originali ripristinati.", "🔄");
+    }
+
+    function applySimulatedDate() {
+      const val = document.getElementById('simDatetimeInput').value;
+      if (!val) {
+        showToast("Scegli prima una data e ora.", "⏰");
+        return;
+      }
+      state.simDate = val;
+      saveState();
+      updateStatusBanner();
+      renderGrid();
+      closeCreatorModal();
+      showToast("Simulazione oraria attiva!", "🕰️");
+    }
+
+    function quickSimPreset(mode) {
+      const y = config.year || 2026;
+      state.simDate = mode === "before"
+        ? `${y}-12-10T06:29:50`
+        : mode === "bday"
+          ? `${y}-12-15T06:30:05`
+          : `${y}-12-10T06:30:05`;
+      saveState();
+      updateStatusBanner();
+      renderGrid();
+      closeCreatorModal();
+      showToast("Test orario attivato!", "✨");
+    }
+
+    function clearSimulatedDate() {
+      state.simDate = "";
+      const input = document.getElementById('simDatetimeInput');
+      if (input) input.value = "";
+      saveState();
+      updateStatusBanner();
+      renderGrid();
+      showToast("Ora reale ripristinata.", "🕒");
+    }
+
+    function resetOpenedProgress() {
+      state.opened = [];
+      state.hearted = [];
+      saveState();
+      renderGrid();
+      showToast("Tutte le buste sono state richiuse.", "✉️");
+    }
+
+    function downloadStandaloneHtml() {
+      const cleanConfig = JSON.parse(JSON.stringify(config));
+      const cleanState = { opened: [], hearted: [], simDate: "" };
+
+      const creatorEl = document.getElementById('creatorModal');
+      const pinEl = document.getElementById('pinModal');
+      const creatorBackupHtml = creatorEl ? creatorEl.outerHTML : "";
+      const pinBackupHtml = pinEl ? pinEl.outerHTML : "";
+      if (creatorEl) creatorEl.remove();
+      if (pinEl) pinEl.remove();
+
+      let htmlSource = document.documentElement.outerHTML;
+
+      if (pinBackupHtml) document.body.insertAdjacentHTML('beforeend', pinBackupHtml);
+      if (creatorBackupHtml) document.body.insertAdjacentHTML('beforeend', creatorBackupHtml);
+
+      const cfgReplacement = "const DEFAULT_DATA = " + JSON.stringify(cleanConfig) + ";";
+      const stateReplacement = "let state = " + JSON.stringify(cleanState) + ";";
+
+      htmlSource = htmlSource.replace("const IS_GIRLFRIEND_BUILD = false;", "const IS_GIRLFRIEND_BUILD = true;");
+      htmlSource = htmlSource.replace(/const DEFAULT_DATA = \{[\s\S]*?\n    \};/, () => cfgReplacement);
+      htmlSource = htmlSource.replace(/let state = \{[\s\S]*?\};/, () => stateReplacement);
+
+      const blob = new Blob(["<!DOCTYPE html>\n" + htmlSource], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = "calendario_avvento_per_lei.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("File blindato scaricato! Lei vedrà tutto già pronto e non modificabile 🎁", "📥");
+    }
+
+    // ==================== TOAST & NEVE SOFFICE ====================
+    let toastTimer = null;
+    function showToast(msg, icon) {
+      const toast = document.getElementById('toastBox');
+      document.getElementById('toastIcon').textContent = icon || "✨";
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-3');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 3200);
+    }
+
+    function startAmbientParticles() {
+      const canvas = document.getElementById('ambientCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w = canvas.width = window.innerWidth;
+      let h = canvas.height = window.innerHeight;
+
+      window.addEventListener('resize', () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+
+      const particles = Array.from({ length: 40 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 2 + 0.7,
+        speedY: Math.random() * 0.45 + 0.18,
+        drift: Math.random() * 0.3 - 0.15,
+        gold: Math.random() > 0.6,
+        alpha: Math.random() * 0.45 + 0.18
+      }));
+
+      function loop() {
+        ctx.clearRect(0, 0, w, h);
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.y += p.speedY;
+          p.x += p.drift;
+          if (p.y > h) { p.y = -6; p.x = Math.random() * w; }
+          if (p.x > w) p.x = 0;
+          if (p.x < 0) p.x = w;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.gold
+            ? `rgba(245, 223, 192, ${p.alpha})`
+            : `rgba(253, 250, 245, ${p.alpha * 0.85})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    function spawnCelebrationParticles(count, isBday) {
+      const total = count || 24;
+      const symbols = isBday
+        ? ["👑", "🎂", "✨", "💖", "🥂", "💛", "🌸"]
+        : ["❤️", "✨", "🌸", "💖", "🤍"];
+      for (let i = 0; i < total; i++) {
+        const el = document.createElement('div');
+        el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+        const startX = 12 + Math.random() * 76;
+        const duration = 1.6 + Math.random() * 1.1;
+        const size = 14 + Math.random() * 12;
+
+        el.style.cssText = `
+          position: fixed;
+          left: ${startX}vw;
+          bottom: 22vh;
+          font-size: ${size}px;
+          pointer-events: none;
+          z-index: 60;
+          opacity: 1;
+          transition: transform ${duration}s cubic-bezier(0.22, 1, 0.36, 1), opacity ${duration}s ease-out;
+        `;
+        document.body.appendChild(el);
+
+        requestAnimationFrame(() => {
+          const dx = (Math.random() - 0.5) * 140;
+          const dy = -(160 + Math.random() * 240);
+          const rot = (Math.random() - 0.5) * 70;
+          el.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(1.15)`;
+          el.style.opacity = "0";
+        });
+
+        setTimeout(() => el.remove(), duration * 1000 + 80);
+      }
+    }
+
+    // ==================== AVVIO ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      initFirebaseCloud();
+      renderHeader();
+      updateStatusBanner();
+      renderGrid();
+      startAmbientParticles();
+
+      setInterval(() => {
+        updateStatusBanner();
+        const now = getEffectiveNow();
+        if (now.getHours() === 6 && now.getMinutes() === 30 && now.getSeconds() <= 1) {
+          renderGrid();
+        }
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
