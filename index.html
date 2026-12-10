@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Calendario dell'Avvento • Per Ludovica ✨</title>
-
-  <!-- Google Fonts: Cormorant Garamond, Plus Jakarta Sans & Caveat -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Per Ludovica ❤️" />
+  <meta name="theme-color" content="#201124" />
+  <title>Per Ludovica ❤️ • Calendario dell'Avvento</title>
+  <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="faviconIcon" rel="icon" type="image/png" href="" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
@@ -1808,7 +1808,80 @@
     }
 
     // ==================== AVVIO ====================
+    function setupAppHomeIcon() {
+      try {
+        const size = 512;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        // Sfondo velluto borgogna/notte con sfumatura radiale
+        const bg = ctx.createRadialGradient(size * 0.5, size * 0.25, 30, size * 0.5, size * 0.5, size * 0.72);
+        bg.addColorStop(0, '#4a234e');
+        bg.addColorStop(0.55, '#26122a');
+        bg.addColorStop(1, '#140917');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, size, size);
+
+        // Cornice dorata interna arrotondata
+        ctx.strokeStyle = 'rgba(231, 194, 142, 0.55)';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.roundRect(26, 26, size - 52, size - 52, 92);
+        ctx.stroke();
+
+        // Stelline decorative
+        ctx.fillStyle = '#f5dfc0';
+        ctx.font = '32px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('✨', 112, 125);
+        ctx.fillText('✨', 402, 125);
+
+        // Sigillo centrale in ceralacca rosa-oro e rubino
+        const sealGrad = ctx.createLinearGradient(120, 120, 390, 390);
+        sealGrad.addColorStop(0, '#df8c96');
+        sealGrad.addColorStop(0.5, '#b84858');
+        sealGrad.addColorStop(1, '#6e2230');
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowBlur = 28;
+        ctx.shadowOffsetY = 12;
+        ctx.fillStyle = sealGrad;
+        ctx.beginPath();
+        ctx.arc(size / 2, size / 2 + 6, 152, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Bordo doppio del sigillo
+        ctx.strokeStyle = 'rgba(245, 223, 192, 0.75)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(size / 2, size / 2 + 6, 134, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Testo "L + A" al centro del sigillo
+        ctx.fillStyle = '#fdfaf5';
+        ctx.font = 'bold 78px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('L + A', size / 2, size / 2 - 4);
+
+        // Cuoricino sotto le iniziali
+        ctx.font = '38px sans-serif';
+        ctx.fillText('❤️', size / 2, size / 2 + 68);
+
+        const pngUrl = canvas.toDataURL('image/png');
+        const appleLink = document.getElementById('appleTouchIcon');
+        const favLink = document.getElementById('faviconIcon');
+        if (appleLink) appleLink.href = pngUrl;
+        if (favLink) favLink.href = pngUrl;
+      } catch (e) {}
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
+      setupAppHomeIcon();
       loadState();
       initFirebaseCloud();
       renderHeader();
